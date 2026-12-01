@@ -12,12 +12,12 @@ app.get('/api/health', (req,res) => {
     res.status(200).json({status: 'ok', message: 'Sweety API is running'});
 })
 
-//Unknown routes
+//404 not found middleware
 app.use((req,res)=>{
    res.status(404).json({error:'Route not found'});
 });
 
-//Global error handler
+//Global error handler middleware
 app.use((err,req,res,next) => {
    console.error(err.stack);
    res.status(err.status || 500).json({
