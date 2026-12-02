@@ -1,9 +1,32 @@
+const crypto = require('crypto');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const db = require('../config/db');
 
 const SALT_ROUNDS = 10;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function hashToken(token) {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+function generateTokens(user) {
+  const payload = { userId: user.id, email: user.email };
+
+  const accessToken = jwt.sign(payload, process.env.JWT_SECRET, {
+    expiresIn: process.env.JWT_EXPIRES_IN || '15m',
+  });
+
+  const refreshToken = jwt.sign(payload, process.env.JWT_REFRESH_SECRET, {
+    expiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
+    jwtid: crypto.randomUUID(),
+  });
+
+  const decodedRefresh = jwt.decode(refreshToken);
+  const refreshExpiresAt = new Date(decodedRefresh.exp * 1000);
+
+  return { accessToken, refreshToken, refreshExpiresAt };
+}
 
 async function register(req, res, next) {
   try {
@@ -44,7 +67,7 @@ async function register(req, res, next) {
       user: result.rows[0],
     });
   } catch (err) {
-    if (err.code === '23505') {
+    if (err.code === '23505') { //Unique constraint violation
       return res.status(409).json({
         error: 'An account with this email already exists.',
       });
@@ -86,15 +109,18 @@ async function login(req, res, next) {
       });
     }
 
-    const token = jwt.sign(
-      { userId: user.id, email: user.email },
-      process.env.JWT_SECRET,
-      { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
+    const { accessToken, refreshToken, refreshExpiresAt } = generateTokens(user);
+
+    await db.query(
+      `INSERT INTO refresh_tokens (user_id, token_hash, expires_at)
+       VALUES ($1, $2, $3)`,
+      [user.id, hashToken(refreshToken), refreshExpiresAt]
     );
 
     return res.status(200).json({
       message: 'Login successful.',
-      token,
+      accessToken,
+      refreshToken,
       user: {
         id: user.id,
         name: user.name,
@@ -129,8 +155,90 @@ async function getMe(req, res, next) {
   }
 }
 
+async function refresh(req, res, next) {
+  const { refreshToken } = req.body || {};
+  if (!refreshToken) {
+    return res.status(400).json({ error: 'Refresh token is required.' });
+  }
+
+  let decoded;
+  try {
+    decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
+  } catch (err) {
+    return res.status(401).json({ error: 'Invalid or expired refresh token.' });
+  }
+
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const tokenHash = hashToken(refreshToken);
+    const existing = await client.query(
+      `DELETE FROM refresh_tokens
+       WHERE token_hash = $1 AND expires_at > NOW()
+       RETURNING user_id`,
+      [tokenHash]
+    );
+
+    if (existing.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(401).json({ error: 'Refresh token revoked or expired.' });
+    }
+
+    const userResult = await client.query(
+      'SELECT id, email FROM users WHERE id = $1',
+      [decoded.userId]
+    );
+
+    if (userResult.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(401).json({ error: 'User not found.' });
+    }
+
+    const { accessToken, refreshToken: newRefreshToken, refreshExpiresAt } =
+      generateTokens(userResult.rows[0]);
+
+    await client.query(
+      `INSERT INTO refresh_tokens (user_id, token_hash, expires_at)
+       VALUES ($1, $2, $3)`,
+      [userResult.rows[0].id, hashToken(newRefreshToken), refreshExpiresAt]
+    );
+
+    await client.query('COMMIT');
+    return res.status(200).json({
+      accessToken,
+      refreshToken: newRefreshToken,
+    });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    return next(err);
+  } finally {
+    client.release();
+  }
+}
+
+async function logout(req, res, next) {
+  try {
+    const { refreshToken } = req.body || {};
+    if (!refreshToken) {
+      return res.status(400).json({ error: 'Refresh token is required.' });
+    }
+
+    await db.query(
+      'DELETE FROM refresh_tokens WHERE token_hash = $1',
+      [hashToken(refreshToken)]
+    );
+
+    return res.status(200).json({ message: 'Logged out successfully.' });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 module.exports = {
   register,
   login,
+  refresh,
+  logout,
   getMe,
 };
