@@ -152,10 +152,7 @@ function DashboardPage() {
         </section>
 
           <ReportsSection refreshKey={reportRefreshKey} />
-          <h2 className="text-lg font-semibold text-slate-900">Glucose Reports</h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Daily, month-to-date, and previous-month reports will be added in Stage 3.
-          </p>
+         
       </main>
     </div>
   );
