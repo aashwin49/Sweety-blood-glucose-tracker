@@ -1,4 +1,8 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AuthProvider } from './context/AuthProvider';
+import ProtectedRoute from './components/ProtectedRoute';
+import RegisterPage from './pages/RegisterPage';
+import LoginPage from './pages/LoginPage';
 
 function PlaceholderPage({ title }) {
   return (
@@ -14,13 +18,19 @@ function PlaceholderPage({ title }) {
 function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Navigate to="/dashboard" replace />} />
-        <Route path="/login" element={<PlaceholderPage title="Login Page (Coming Next)" />} />
-        <Route path="/register" element={<PlaceholderPage title="Register Page (Coming Next)" />} />
-        <Route path="/dashboard" element={<PlaceholderPage title="Dashboard (Protected Soon)" />} />
-        <Route path="*" element={<Navigate to="/dashboard" replace />} />
-      </Routes>
+      <AuthProvider>
+        <Routes>
+          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path='/register' element={<RegisterPage/>}></Route>
+
+          <Route element={<ProtectedRoute />}>
+            <Route path="/dashboard" element={<PlaceholderPage title="Dashboard (Protected)" />} />
+          </Route>
+
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        </Routes>
+      </AuthProvider>
     </BrowserRouter>
   );
 }
