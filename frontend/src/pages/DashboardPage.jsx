@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import Navbar from '../components/Navbar';
 import ReadingForm from '../components/ReadingForm';
 import ReadingHistoryTable from '../components/ReadingHistoryTable';
+import ReportsSection from '../components/ReportsSelection';
 import {
   createReading,
   deleteReading,
@@ -17,6 +18,7 @@ function DashboardPage() {
   const [actionNotice, setActionNotice] = useState('');
   const [editingReading, setEditingReading] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
+  const [reportRefreshKey, setReportRefreshKey] = useState(0);
 
   async function refreshReadings() {
     setListError('');
@@ -70,6 +72,7 @@ function DashboardPage() {
     }
 
     await refreshReadings();
+    setReportRefreshKey((prev)=>prev+1);
   }
 
   async function handleStartEdit(id) {
@@ -99,6 +102,7 @@ function DashboardPage() {
       }
       setActionNotice('Reading deleted successfully.');
       await refreshReadings();
+      setReportRefreshKey((prev)=>prev+1);
     } catch (err) {
       setListError(err.response?.data?.error || 'Failed to delete reading.');
     } finally {
@@ -147,15 +151,11 @@ function DashboardPage() {
           </div>
         </section>
 
-        <section
-          id="reports-section"
-          className="bg-white border border-rose-100 rounded-2xl shadow-sm p-6"
-        >
+          <ReportsSection refreshKey={reportRefreshKey} />
           <h2 className="text-lg font-semibold text-slate-900">Glucose Reports</h2>
           <p className="mt-1 text-sm text-slate-500">
             Daily, month-to-date, and previous-month reports will be added in Stage 3.
           </p>
-        </section>
       </main>
     </div>
   );
