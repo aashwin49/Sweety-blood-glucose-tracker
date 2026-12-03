@@ -220,6 +220,12 @@ Run `npm run seed` inside `backend/` to create the demo account and sample data:
 
 ---
 
+## Demo Video
+
+- [Watch the Sweety Promo Video (MP4, 20s)](docs/demo/sweety-promo.mp4)
+
+---
+
 ## Screenshots
 
 ### Login Page
@@ -238,3 +244,19 @@ Run `npm run seed` inside `backend/` to create the demo account and sample data:
 ![Previous-Month Report and Monthly Trend Chart](docs/screenshots/monthly-reports-and-chart.png)
 
 ---
+
+
+## Notes
+
+### Assumptions
+- **Local Calendar Dates:** Reading dates (`YYYY-MM-DD`) and "today" future-date checks assume the user, Node server, and PostgreSQL `CURRENT_DATE` operate in the same local calendar day.
+- **Whole-Number Readings:** Per specification, glucose values are validated as integers (`40–600` mg/dl) rather than decimals or mmol/L units.
+
+
+### What I Would Improve With More Time
+- Pagination on `GET /api/readings` (`?page=1&limit=20`).
+- Docker: a `docker-compose.yml` that starts PostgreSQL (and the app).
+- Frontend tests with React Testing Library for the reading form.
+- Caching report results in Redis, cleared when a reading changes.
+- Background job with BullMQ, e.g. a daily reminder log for users with fewer than 4 readings.
+- Doctor role: a doctor account that can view reports of patients assigned to them.

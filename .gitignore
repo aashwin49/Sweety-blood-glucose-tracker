@@ -17,3 +17,6 @@ coverage/
 
 # OS files
 .DS_Store
+
+# Promo video generation workspace (final clip is in docs/demo/)
+brag-output/
