@@ -25,8 +25,11 @@ export function clearTokens() {
   localStorage.removeItem(REFRESH_TOKEN_KEY);
 }
 
+const rawApiUrl =
+  import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || '/api';
+
 const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
+  baseURL: rawApiUrl.replace(/\/+$/, ''),
   headers: {
     'Content-Type': 'application/json',
   },
