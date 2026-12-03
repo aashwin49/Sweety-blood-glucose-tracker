@@ -3,6 +3,7 @@ import Navbar from '../components/Navbar';
 import ReadingForm from '../components/ReadingForm';
 import ReadingHistoryTable from '../components/ReadingHistoryTable';
 import ReportsSection from '../components/ReportsSelection';
+import MonthlyTrendChart from '../components/MonthlyTrendChart';
 import {
   createReading,
   deleteReading,
@@ -152,6 +153,7 @@ function DashboardPage() {
         </section>
 
           <ReportsSection refreshKey={reportRefreshKey} />
+          <MonthlyTrendChart readings={readings} loading={loadingReadings}/>
          
       </main>
     </div>

@@ -9,6 +9,22 @@ export const SLOT_LABELS = Object.fromEntries(
   TIME_SLOTS.map((slot) => [slot.value, slot.label])
 );
 
+export const SLOT_ORDER = Object.fromEntries(
+  TIME_SLOTS.map((slot, index) => [slot.value, index])
+);
+
+export function formatShortDayMonth(dateStr) {
+  if (!dateStr) return '';
+  const [, month, day] = dateStr.split('-').map(Number);
+  return `${day} ${SHORT_MONTHS[month - 1]}`;
+}
+
+export function formatMonthYear(monthStr) {
+  if (!monthStr) return '';
+  const [year, month] = monthStr.split('-').map(Number);
+  return `${SHORT_MONTHS[month - 1]} ${year}`;
+}
+
 const SHORT_MONTHS = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
   'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
