@@ -10,8 +10,11 @@ const ALLOWED_SLOTS = [
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
 function parsePositiveInt(value) {
-  const num = Number(value);
-  return Number.isInteger(num) && num > 0 ? num : null;
+  if (typeof value !== 'string' && typeof value !== 'number') return null;
+  const raw = String(value).trim();
+  if (!/^\d+$/.test(raw)) return null;
+  const num = Number(raw);
+  return Number.isSafeInteger(num) && num > 0 ? num : null;
 }
 
 function getTodayLocalDate() {
@@ -51,18 +54,18 @@ function validateReadingInput({ reading_date, time_slot, glucose_value }) {
   if (
     glucose_value === undefined ||
     glucose_value === null ||
+    (typeof glucose_value !== 'number' && typeof glucose_value !== 'string') ||
     String(glucose_value).trim() === ''
   ) {
     return { error: 'Please enter a glucose value.' };
   }
 
+  if (typeof glucose_value === 'string' && !/^\d+$/.test(glucose_value.trim())) {
+    return { error: 'Value must be a whole number between 40 and 600 mg/dl.' };
+  }
+
   const parsedValue = Number(glucose_value);
-  if (
-    typeof glucose_value === 'boolean' ||
-    !Number.isInteger(parsedValue) ||
-    parsedValue < 40 ||
-    parsedValue > 600
-  ) {
+  if (!Number.isInteger(parsedValue) || parsedValue < 40 || parsedValue > 600) {
     return { error: 'Value must be between 40 and 600 mg/dl.' };
   }
 
@@ -91,9 +94,14 @@ async function createReading(req, res, next) {
     await client.query('BEGIN');
 
     // Serialize writes for this user to avoid race conditions on the 4/day limit
-    await client.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [
+    const userLock = await client.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [
       req.user.userId,
     ]);
+
+    if (userLock.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(401).json({ error: 'User account not found.' });
+    }
 
     const existingResult = await client.query(
       `SELECT id, time_slot
@@ -136,6 +144,11 @@ async function createReading(req, res, next) {
     if (err.code === '23505') {
       return res.status(409).json({
         error: duplicateSlotMessage(data.time_slot),
+      });
+    }
+    if (err.code === '23514') {
+      return res.status(400).json({
+        error: 'Reading date cannot be in the future or violates valid limits.',
       });
     }
     return next(err);
@@ -279,6 +292,11 @@ async function updateReading(req, res, next) {
     await client.query('ROLLBACK');
     if (err.code === '23505') {
       return res.status(409).json({ error: 'You already have a reading for this slot and date.' });
+    }
+    if (err.code === '23514') {
+      return res.status(400).json({
+        error: 'Reading date cannot be in the future or violates valid limits.',
+      });
     }
     return next(err);
   } finally {

@@ -32,7 +32,14 @@ async function register(req, res, next) {
   try {
     const { name, email, password } = req.body || {};
 
-    if (!name || !name.trim() || !email || !email.trim() || !password) {
+    if (
+      typeof name !== 'string' ||
+      typeof email !== 'string' ||
+      typeof password !== 'string' ||
+      !name.trim() ||
+      !email.trim() ||
+      !password
+    ) {
       return res.status(400).json({
         error: 'Name, email, and password are required.',
       });
@@ -41,7 +48,13 @@ async function register(req, res, next) {
     const cleanName = name.trim();
     const cleanEmail = email.trim().toLowerCase();
 
-    if (!EMAIL_REGEX.test(cleanEmail)) {
+    if (cleanName.length > 100) {
+      return res.status(400).json({
+        error: 'Name must be 100 characters or fewer.',
+      });
+    }
+
+    if (cleanEmail.length > 200 || !EMAIL_REGEX.test(cleanEmail)) {
       return res.status(400).json({
         error: 'Please enter a valid email address.',
       });
@@ -80,7 +93,12 @@ async function login(req, res, next) {
   try {
     const { email, password } = req.body || {};
 
-    if (!email || !email.trim() || !password) {
+    if (
+      typeof email !== 'string' ||
+      typeof password !== 'string' ||
+      !email.trim() ||
+      !password
+    ) {
       return res.status(400).json({
         error: 'Email and password are required.',
       });
@@ -157,7 +175,7 @@ async function getMe(req, res, next) {
 
 async function refresh(req, res, next) {
   const { refreshToken } = req.body || {};
-  if (!refreshToken) {
+  if (typeof refreshToken !== 'string' || !refreshToken.trim()) {
     return res.status(400).json({ error: 'Refresh token is required.' });
   }
 
@@ -220,7 +238,7 @@ async function refresh(req, res, next) {
 async function logout(req, res, next) {
   try {
     const { refreshToken } = req.body || {};
-    if (!refreshToken) {
+    if (typeof refreshToken !== 'string' || !refreshToken.trim()) {
       return res.status(400).json({ error: 'Refresh token is required.' });
     }
 
