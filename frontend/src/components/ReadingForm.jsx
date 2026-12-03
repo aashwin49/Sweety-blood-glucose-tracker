@@ -29,11 +29,16 @@ function ReadingForm({ editingReading, onSubmit, onCancelEdit }) {
     if (!form.time_slot) {
       return 'Please select a time slot.';
     }
-    if (form.glucose_value.trim() === '') {
+    const trimmedValue = form.glucose_value.trim();
+    if (trimmedValue === '') {
       return 'Please enter a glucose value.';
     }
 
-    const numericValue = Number(form.glucose_value);
+    if (!/^\d+$/.test(trimmedValue)) {
+      return 'Glucose value must be a whole number between 40 and 600 mg/dl.';
+    }
+
+    const numericValue = Number(trimmedValue);
     if (!Number.isInteger(numericValue) || numericValue < 40 || numericValue > 600) {
       return 'Glucose value must be a whole number between 40 and 600 mg/dl.';
     }

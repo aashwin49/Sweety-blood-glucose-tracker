@@ -1,8 +1,4 @@
-import { TIME_SLOTS } from '../utils/dateUtils';
-
-const SLOT_LABELS = Object.fromEntries(
-  TIME_SLOTS.map((slot) => [slot.value, slot.label])
-);
+import { SLOT_LABELS, formatDisplayDate } from '../utils/dateUtils';
 
 function ReadingHistoryTable({
   readings,
@@ -71,7 +67,7 @@ function ReadingHistoryTable({
                     className={isBeingEdited ? 'bg-rose-50/60' : 'hover:bg-slate-50/70'}
                   >
                     <td className="py-3 pr-4 font-medium text-slate-800 whitespace-nowrap">
-                      {reading.reading_date}
+                      {formatDisplayDate(reading.reading_date)}
                     </td>
                     <td className="py-3 pr-4 text-slate-600 whitespace-nowrap">
                       {SLOT_LABELS[reading.time_slot] || reading.time_slot}

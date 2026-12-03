@@ -39,20 +39,22 @@ function MonthlyTrendChart({ readings, loading }) {
     getTodayLocalDate().slice(0, 7)
   );
 
-  const chartData = readings
-    .filter((reading) => reading.reading_date.startsWith(selectedMonth))
-    .sort((a, b) => {
-      if (a.reading_date !== b.reading_date) {
-        return a.reading_date.localeCompare(b.reading_date);
-      }
-      return (SLOT_ORDER[a.time_slot] ?? 99) - (SLOT_ORDER[b.time_slot] ?? 99);
-    })
-    .map((reading) => ({
-      label: formatShortDayMonth(reading.reading_date),
-      fullDate: formatDisplayDate(reading.reading_date),
-      slot: SLOT_LABELS[reading.time_slot] || reading.time_slot,
-      glucose: reading.glucose_value,
-    }));
+  const chartData = selectedMonth
+    ? readings
+        .filter((reading) => reading.reading_date.startsWith(selectedMonth))
+        .sort((a, b) => {
+          if (a.reading_date !== b.reading_date) {
+            return a.reading_date.localeCompare(b.reading_date);
+          }
+          return (SLOT_ORDER[a.time_slot] ?? 99) - (SLOT_ORDER[b.time_slot] ?? 99);
+        })
+        .map((reading) => ({
+          label: formatShortDayMonth(reading.reading_date),
+          fullDate: formatDisplayDate(reading.reading_date),
+          slot: SLOT_LABELS[reading.time_slot] || reading.time_slot,
+          glucose: reading.glucose_value,
+        }))
+    : [];
 
   return (
     <section className="bg-white border border-rose-100 rounded-2xl shadow-sm p-6">
@@ -62,10 +64,16 @@ function MonthlyTrendChart({ readings, loading }) {
             Monthly Glucose Trend
           </h2>
           <p className="text-sm text-slate-500 mt-0.5">
-            Readings for{' '}
-            <span className="font-medium text-slate-700">
-              {formatMonthYear(selectedMonth)}
-            </span>
+            {selectedMonth ? (
+              <>
+                Readings for{' '}
+                <span className="font-medium text-slate-700">
+                  {formatMonthYear(selectedMonth)}
+                </span>
+              </>
+            ) : (
+              'Select a month to inspect your trend'
+            )}
           </p>
         </div>
 
@@ -78,7 +86,16 @@ function MonthlyTrendChart({ readings, loading }) {
         />
       </div>
 
-      {loading ? (
+      {!selectedMonth ? (
+        <div className="py-12 text-center rounded-xl border border-dashed border-rose-200 bg-rose-50/30 px-4">
+          <p className="text-sm font-medium text-slate-700">
+            Please select a month
+          </p>
+          <p className="mt-1 text-xs text-slate-500">
+            Choose a month above to plot your glucose readings.
+          </p>
+        </div>
+      ) : loading ? (
         <div className="py-12 text-center text-sm text-slate-500">
           Loading chart...
         </div>

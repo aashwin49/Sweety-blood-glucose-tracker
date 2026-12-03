@@ -77,10 +77,11 @@ function ReportsSection({ refreshKey }) {
     };
   }, [activeTab, selectedDate, refreshKey]);
 
-  const summary = report?.summary;
+  const activeReport = selectedDate ? report : null;
+  const summary = activeReport?.summary;
   const hasReadings = Boolean(summary && summary.totalReadings > 0);
-  const rangeLabel = report?.range
-    ? formatDateRange(report.range.startDate, report.range.endDate)
+  const rangeLabel = activeReport?.range
+    ? formatDateRange(activeReport.range.startDate, activeReport.range.endDate)
     : '';
 
   return (
@@ -135,7 +136,14 @@ function ReportsSection({ refreshKey }) {
         </div>
       )}
 
-      {loading ? (
+      {!selectedDate ? (
+        <div className="py-10 text-center rounded-xl border border-dashed border-rose-200 bg-rose-50/30 px-4">
+          <p className="text-sm font-medium text-slate-700">Please select a date</p>
+          <p className="mt-1 text-xs text-slate-500">
+            Choose a date above to view daily, month-to-date, or previous-month stats.
+          </p>
+        </div>
+      ) : loading ? (
         <div className="py-10 text-center text-sm text-slate-500">
           Loading report...
         </div>
@@ -161,13 +169,13 @@ function ReportsSection({ refreshKey }) {
             <StatCard label="Readings" value={summary.totalReadings} />
           </div>
 
-          {activeTab === 'daily' && report?.readings?.length > 0 && (
+          {activeTab === 'daily' && activeReport?.readings?.length > 0 && (
             <div>
               <h3 className="text-sm font-semibold text-slate-700 mb-3">
                 Readings for {rangeLabel}
               </h3>
               <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
-                {report.readings.map((item) => (
+                {activeReport.readings.map((item) => (
                   <div
                     key={item.id}
                     className="flex items-center justify-between px-4 py-3 text-sm"

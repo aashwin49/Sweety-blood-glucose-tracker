@@ -16,7 +16,7 @@ function App() {
           <Route path='/register' element={<RegisterPage/>}></Route>
 
           <Route element={<ProtectedRoute />}>
-            <Route path="/dashboard" element={<DashboardPage title="Dashboard (Protected)" />} />
+            <Route path="/dashboard" element={<DashboardPage />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
